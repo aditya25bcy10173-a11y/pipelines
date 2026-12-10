@@ -144,6 +144,53 @@ class TestGetUri(unittest.TestCase):
                 self.assertEqual('', actual)
 
 
+class TestOCIArtifactPathEncoding(unittest.TestCase):
+    def test_distinct_uris_have_distinct_model_paths_and_round_trip(self):
+        underscore_uri = 'oci://quay.io/org/my_model:latest'
+        slash_uri = 'oci://quay.io/org/my/model:latest'
+
+        underscore_model = dsl.Model(uri=underscore_uri)
+        slash_model = dsl.Model(uri=slash_uri)
+
+        self.assertEqual(
+            '/oci/quay.io_org_my__model:latest/models',
+            underscore_model.path,
+        )
+        self.assertEqual(
+            '/oci/quay.io_org_my_model:latest/models',
+            slash_model.path,
+        )
+        self.assertNotEqual(underscore_model.path, slash_model.path)
+        self.assertEqual(
+            underscore_uri,
+            artifact_types.convert_local_path_to_remote_path(
+                underscore_model.path
+            ),
+        )
+        self.assertEqual(
+            slash_uri,
+            artifact_types.convert_local_path_to_remote_path(slash_model.path),
+        )
+
+    def test_repeated_underscores_round_trip(self):
+        uri = 'oci://quay.io/org/my__model:latest'
+        model = dsl.Model(uri=uri)
+
+        self.assertEqual(
+            uri,
+            artifact_types.convert_local_path_to_remote_path(model.path),
+        )
+
+    def test_uri_ending_in_models_is_preserved(self):
+        uri = 'oci://quay.io/org/my_model/models'
+        artifact = dsl.Artifact(uri=uri)
+
+        self.assertEqual(
+            uri,
+            artifact_types.convert_local_path_to_remote_path(artifact.path),
+        )
+
+
 class TestConvertLocalPathToRemotePath(parameterized.TestCase):
     @parameterized.parameters(
         [
