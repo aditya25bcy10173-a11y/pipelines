@@ -2086,7 +2086,7 @@ func LocalPathForURI(uri string) (string, error) {
 	}
 	if strings.HasPrefix(uri, "oci://") {
 		escapedPath := strings.NewReplacer("_", "__", "/", "_").Replace(strings.TrimPrefix(uri, "oci://"))
-        return fmt.Sprintf("%s/oci/", rootPath) + escapedPath + "/models", nil
+		return fmt.Sprintf("%s/oci/", rootPath) + escapedPath + "/models", nil
 	}
 	return "", fmt.Errorf("failed to generate local path for URI %s: unsupported storage scheme", uri)
 }
