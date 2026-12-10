@@ -118,8 +118,8 @@ class Artifact:
                 _S3_LOCAL_MOUNT_PREFIX + self.uri[len(RemotePrefix.S3.value) :]
             )
         elif self.uri.startswith(RemotePrefix.OCI.value):
-            escaped_uri = self.uri[len(RemotePrefix.OCI.value) :].replace(
-                '/', '_'
+            escaped_uri = _escape_oci_uri_path(
+                self.uri[len(RemotePrefix.OCI.value) :]
             )
             local_path = _OCI_LOCAL_MOUNT_PREFIX + escaped_uri
 
@@ -154,6 +154,28 @@ class Artifact:
         self._custom_path = path
 
 
+def _escape_oci_uri_path(uri_path: str) -> str:
+    """Encodes OCI URI path separators and literal underscores unambiguously."""
+    return uri_path.replace('_', '__').replace('/', '_')
+
+
+def _unescape_oci_uri_path(local_path: str) -> str:
+    """Decodes an OCI path using doubled underscores for literal underscores."""
+    remote_path = []
+    index = 0
+    while index < len(local_path):
+        if local_path[index] != '_':
+            remote_path.append(local_path[index])
+            index += 1
+        elif index + 1 < len(local_path) and local_path[index + 1] == '_':
+            remote_path.append('_')
+            index += 2
+        else:
+            remote_path.append('/')
+            index += 1
+    return ''.join(remote_path)
+
+
 def convert_local_path_to_remote_path(path: str) -> str:
     if path.startswith(_GCS_LOCAL_MOUNT_PREFIX):
         return RemotePrefix.GCS.value + path[len(_GCS_LOCAL_MOUNT_PREFIX) :]
@@ -162,11 +184,13 @@ def convert_local_path_to_remote_path(path: str) -> str:
     elif path.startswith(_S3_LOCAL_MOUNT_PREFIX):
         return RemotePrefix.S3.value + path[len(_S3_LOCAL_MOUNT_PREFIX) :]
     elif path.startswith(_OCI_LOCAL_MOUNT_PREFIX):
-        remote_path = path[len(_OCI_LOCAL_MOUNT_PREFIX) :].replace('_', '/')
-        if remote_path.endswith('/models'):
-            remote_path = remote_path[: -len('/models')]
+        local_path = path[len(_OCI_LOCAL_MOUNT_PREFIX) :]
+        # Model.path appends this suffix after encoding the URI. Strip it before
+        # decoding so a URI whose own path ends in "/models" is preserved.
+        if local_path.endswith('/models'):
+            local_path = local_path[: -len('/models')]
 
-        return RemotePrefix.OCI.value + remote_path
+        return RemotePrefix.OCI.value + _unescape_oci_uri_path(local_path)
 
     return path
 
