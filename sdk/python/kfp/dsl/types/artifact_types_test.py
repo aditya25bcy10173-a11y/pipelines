@@ -181,13 +181,13 @@ class TestOCIArtifactPathEncoding(unittest.TestCase):
             artifact_types.convert_local_path_to_remote_path(model.path),
         )
 
-    def test_uri_ending_in_models_is_preserved(self):
+    def test_model_uri_ending_in_models_is_preserved(self):
         uri = 'oci://quay.io/org/my_model/models'
-        artifact = dsl.Artifact(uri=uri)
+        model = dsl.Model(uri=uri)
 
         self.assertEqual(
             uri,
-            artifact_types.convert_local_path_to_remote_path(artifact.path),
+            artifact_types.convert_local_path_to_remote_path(model.path),
         )
 
 
