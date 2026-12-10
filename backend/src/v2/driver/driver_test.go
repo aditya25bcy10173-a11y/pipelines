@@ -1049,6 +1049,35 @@ func Test_addModelcarsToPodSpec_repeatedURIReusesMount(t *testing.T) {
 	})
 }
 
+func Test_addModelcarsToPodSpec_distinctURIsHaveDistinctMounts(t *testing.T) {
+    artifacts := map[string]*pipelinespec.ArtifactList{
+        "models": {
+            Artifacts: []*pipelinespec.RuntimeArtifact{
+                {Uri: "oci://quay.io/org/my_model:latest"},
+                {Uri: "oci://quay.io/org/my/model:latest"},
+            },
+        },
+    }
+    podSpec := &k8score.PodSpec{Containers: []k8score.Container{{Name: "main"}}}
+
+    addModelcarsToPodSpec(artifacts, nil, podSpec)
+
+    require.Len(t, podSpec.InitContainers, 2)
+    require.Len(t, podSpec.Volumes, 2)
+    require.Len(t, podSpec.Containers, 3)
+    require.Len(t, podSpec.Containers[0].VolumeMounts, 2)
+    assert.Equal(t, "/oci/quay.io_org_my__model:latest", podSpec.Containers[0].VolumeMounts[0].MountPath)
+    assert.Equal(t, "/oci/quay.io_org_my_model:latest", podSpec.Containers[0].VolumeMounts[1].MountPath)
+    assert.NotEqual(t,
+        podSpec.Containers[0].VolumeMounts[0].MountPath,
+        podSpec.Containers[0].VolumeMounts[1].MountPath,
+    )
+    assert.NotEqual(t,
+        podSpec.Containers[0].VolumeMounts[0].SubPath,
+        podSpec.Containers[0].VolumeMounts[1].SubPath,
+    )
+}
+
 func TestNeedsWorkspaceMount(t *testing.T) {
 	tests := []struct {
 		name          string
